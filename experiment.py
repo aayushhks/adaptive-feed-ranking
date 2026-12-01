@@ -88,7 +88,7 @@ def score_test(index, net, users, truth, budget, rule, seed):
 
 
 def run(root, limit=1000, budget=100, support=40, seed=73):
-    if limit < 1 or budget < 20 or support < 1:
+    if (limit is not None and limit < 1) or budget < 20 or support < 1:
         raise ValueError("users and support must be positive; candidate budget must be at least 20")
     train, val, test, removed = periods(*read_standard(root))
     with threadpool_limits(limits=1):
