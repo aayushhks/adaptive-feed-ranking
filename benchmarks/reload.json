@@ -1,0 +1,10 @@
+{
+  "dataset_sha256": "c814bf6f3624c0cfae83c57de3df26b2ed206e5c57bab4c4dcbfabbabe20cbf0",
+  "snapshot_sha256": "d141bac74ba4069e8358ab02a4cb2f9ef19e04139be485c00b441d0ffc9a2bd3",
+  "size_bytes": 2326418,
+  "neural_training_examples": 79966,
+  "parity_users": 65,
+  "profiles_per_user": 3,
+  "exact_ranked_lists": 195,
+  "included_unknown_user": true
+}

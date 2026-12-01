@@ -42,6 +42,8 @@ python inference.py rank runs/feed.npz --user 42
 
 The build learns only from training/validation, saves the model parameters, training index, and routing decisions as numeric arrays, and checks that reloading reproduces the original top-20 lists for all three policies. The second command loads the snapshot and ranks a user without retraining or opening the dataset. User IDs are anonymized dataset IDs. Keep the snapshot local: it contains training interaction history. This is batch training plus local inference, not a deployed API.
 
+In the [full-data reload check](benchmarks/reload.json), all **195 of 195** ranked lists matched exactly: 64 sampled known users plus one unknown user, each evaluated under all three policies. The compressed snapshot was 2,326,418 bytes.
+
 ## What is compared
 
 | Policy | Candidate retrieval | Final ordering |
