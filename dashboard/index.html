@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Compare ranking quality, local latency, and routing decisions on the KuaiRand-Pure offline benchmark.">
+  <title>Adaptive Feed Ranking · Benchmark results</title>
+  <link rel="icon" href="./mark.svg" type="image/svg+xml"><link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to results</a>
+  <aside class="rail">
+    <a class="brand" href="#overview"><img src="./mark.svg" alt="" width="38" height="38"><span>Feedrank<small>Experiment lab</small></span></a>
+    <div class="rail-group"><p class="rail-label">Workspace</p>
+    <nav aria-label="Dashboard views">
+      <a href="#overview" data-view="overview"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Overview</a>
+      <a href="#routing" data-view="routing"><svg viewBox="0 0 24 24"><path d="M6 5v10a4 4 0 0 0 4 4h7M6 10h6a5 5 0 0 0 5-5"/><circle cx="6" cy="4" r="2"/><circle cx="18" cy="4" r="2"/><circle cx="19" cy="19" r="2"/></svg>Routing analysis</a>
+      <a href="#evidence" data-view="evidence"><svg viewBox="0 0 24 24"><path d="M4 5h5l2 2h9v13H4zM8 11h8M8 15h6"/></svg>Run evidence</a>
+    </nav></div>
+    <div class="rail-foot"><span class="rail-label">Project</span><a href="https://github.com/aayushhks/adaptive-feed-ranking">GitHub repository</a><small>Adaptive Feed Ranking</small></div>
+  </aside>
+  <div class="surface">
+    <header class="top"><span>Experiments <b>/</b> <strong>KuaiRand-Pure</strong></span><a class="source" href="./reports/kuairand-pure.json" download><svg viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></svg>Download report</a></header>
+    <main id="main" tabindex="-1">
+      <p id="loading" role="status">Loading the benchmark reports…</p>
+      <noscript>Enable JavaScript to explore the charts, or download the JSON report above.</noscript>
+      <div id="content" hidden></div>
+    </main>
+    <footer>Adaptive Feed Ranking <span>Offline evaluation · No live user traffic</span></footer>
+  </div>
+  <script type="module" src="./app.mjs"></script>
+</body>
+</html>

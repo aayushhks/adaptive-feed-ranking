@@ -23,9 +23,21 @@ Data credit: [Gao et al., KuaiRand (CIKM 2022)](https://doi.org/10.1145/3511808.
 
 - [feedrank/](feedrank/) — dataset splits, ranking models, evaluation, and local inference.
 - [tests/](tests/) — regression and reproducibility checks.
+- [dashboard/](dashboard/) — dependency-free results explorer; no training data or model required.
 - [benchmarks/](benchmarks/) — the measured run and model reload report. Input logs and model snapshots stay local.
 
 The published reports are preserved byte-for-byte. Their source hashes refer to the [original benchmark revision](https://github.com/aayushhks/adaptive-feed-ranking/tree/bc128198c7a94863532cdc616dbc5f2a3d6b3ff4); new runs record the package paths below.
+
+## Explore the results
+
+From the repository root, build and serve the dashboard with Python (standard library only):
+
+```sh
+python -m dashboard.build
+python -m http.server 8000 --bind 127.0.0.1 --directory dist
+```
+
+Open **http://127.0.0.1:8000/** for the policy comparison, select quality or p50/p95 latency, then explore routing decisions and reload evidence. The static build copies the two committed JSON reports unchanged. Only serve `dist/`, not the project root; raw logs and saved models are not part of the dashboard. To run the dashboard’s data checks, use `node --test tests/dashboard.test.mjs` (Node 20+).
 
 ## Run
 
