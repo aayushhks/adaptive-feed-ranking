@@ -1,8 +1,8 @@
 # Adaptive Feed Ranking
 
-**Project maintainer:** [Aayush Kumar](https://github.com/aayushhks)
+**[View the live results →](https://adaptive-feed-ranking.vercel.app/#sequence)** Compare quality and p50/p95 latency, inspect routing decisions, and download the measured reports.
 
-What should occupy the first 20 slots of a video feed? I built this project to test that decision end to end on [KuaiRand-Pure](https://kuairand.com/). I integrated two ways to find candidate videos, compared how well five policies ranked them under the same 100-video limit, and checked that the serving API returned the same lists as the offline experiment. The TypeScript dashboard shows why the simplest method is still the default.
+What should occupy the first 20 slots of a video feed? I built this project to test that decision end to end on [KuaiRand-Pure](https://kuairand.com/). I integrated two ways to find candidate videos, compared how well five policies ranked them under the same 100-video limit, and checked that the serving API returned the same lists as the offline experiment. The [live dashboard](https://adaptive-feed-ranking.vercel.app/#sequence) shows why the simplest method is still the default.
 
 ### Combined system: retrieval to final feed
 
@@ -61,20 +61,6 @@ All benchmark numbers reported above come from this project’s runs on [KuaiRan
 - [benchmarks/](benchmarks/) — aggregate quality, latency and replay evidence. Input logs and model snapshots stay local.
 
 The two original reports are preserved byte-for-byte; their source hashes refer to the [original benchmark revision](https://github.com/aayushhks/adaptive-feed-ranking/tree/bc128198c7a94863532cdc616dbc5f2a3d6b3ff4). The follow-up records separate source, candidate, and snapshot fingerprints.
-
-## Explore the results
-
-From the repository root, install the TypeScript compiler with Node.js 22+ and build the static dashboard:
-
-```sh
-npm ci
-npm test
-python -m http.server 8000 --bind 127.0.0.1 --directory dist
-```
-
-Open **http://127.0.0.1:8000/** to compare quality or p50/p95 latency, inspect routing decisions, and download the measured reports. `npm test` builds the site and runs its checks; `npm run typecheck` checks the source without emitting JavaScript, and `npm run build` just builds. The Python command above is an optional local file server. Training, raw logs, snapshots, and Python dependencies are not needed to build or deploy the frontend.
-
-**Vercel:** import this repo and leave Root Directory at the repository root (not `dashboard/`). The checked-in [vercel.json](vercel.json) runs `npm ci --include=dev`, builds with `npm run build`, and publishes only `dist/`. Only allowlisted aggregate reports are copied from `benchmarks/`; the API and user histories are not deployed. If upgrading from the older Python dashboard build locally, rename your old generated `dist/` before the first build; the builder will not delete unfamiliar files.
 
 ## Run
 
