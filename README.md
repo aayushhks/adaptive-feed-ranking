@@ -6,7 +6,7 @@ What should occupy the first 20 slots of a video feed? I built this project to t
 
 ### Combined system: retrieval to final feed
 
-The combined profile trains the two-tower model from Feedstack and searches its embeddings with FAISS. It mixes those candidates with item-to-item suggestions, scores them with this project’s recent-click model, and optionally uses Feedstack’s reranker to reduce repeated creators and topics. A separate offline experiment checks probability estimates for clicks, likes, and long views on ordinary and randomized impressions. [Reproduce the results or run the service](docs/combined.md)
+Two sources fill the same 100-video shortlist: an item-to-item recommender and a two-tower model searched with FAISS. A recent-click model ranks the shortlist, and an optional last pass reduces repeated creators and topics in the first 20 results. A separate offline experiment checks how well predicted probabilities match actual clicks, likes, and long views. [Reproduce the results or run the service](docs/combined.md)
 
 | Policy | Candidate recall@100 | Click NDCG@20 | Tag diversity@20 |
 | --- | ---: | ---: | ---: |
@@ -51,7 +51,7 @@ One offline run on December 1, 2026: **1,141,112 training impressions**, **23,19
 
 [Full run JSON](benchmarks/kuairand-pure.json) includes the four validation bands, paired intervals, archive and input hashes, source hashes, dependencies, CPU, and timestamps. Adaptive minus neural: **+0.02620 absolute NDCG@20** (paired user-bootstrap 95% interval **+0.02444 to +0.02806**). Adaptive minus item-to-item: **0.00000**. No live traffic or causal CTR lift was measured.
 
-Data credit: [Gao et al., KuaiRand (CIKM 2022)](https://doi.org/10.1145/3511808.3557624). All root benchmark numbers are from this project's own runs. No logs or checkpoints are bundled.
+All benchmark numbers reported above come from this project’s runs on [KuaiRand (Gao et al., CIKM 2022)](https://doi.org/10.1145/3511808.3557624). No logs or checkpoints are bundled.
 
 ## Repository layout
 
