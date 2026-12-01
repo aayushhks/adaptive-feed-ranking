@@ -1,14 +1,21 @@
-import {model, metrics, axis} from "./report.mjs";
+import {model, metrics, axis, isMetric} from "./report.js";
+import type {DashboardModel, Metric} from "./report.js";
 
-const $ = selector => document.querySelector(selector);
-const count = n => n.toLocaleString("en-US");
-const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
-const date = value => new Intl.DateTimeFormat("en-US", {month:"short", day:"numeric", year:"numeric", timeZone:"UTC"}).format(new Date(value));
-const signed = v => (v > 0 ? "+" : "") + v.toFixed(5);
-const stat = (label, value, sub) => `<div class="stat"><span>${label}</span><strong>${value}</strong><small>${sub}</small></div>`;
-const intro = (kicker, title, description) => `<div class="intro"><div><p class="eyebrow">${kicker}</p><h1>${title}</h1><p>${description}</p></div><span class="run-date">${date(data.report.finished_utc)} · UTC</span></div>`;
-const facts = pairs => '<dl class="detail-list">' + pairs.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join("") + "</dl>";
-let data, metric = "ndcg20";
+function $(selector: string): HTMLElement {
+  const node = document.querySelector(selector);
+  if (!(node instanceof HTMLElement)) throw new Error("Missing dashboard element: " + selector);
+  return node;
+}
+const count = (n: number) => n.toLocaleString("en-US");
+const entities: Record<string, string> = {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"};
+const esc = (s: string) => s.replace(/[&<>"']/g, c => entities[c] ?? c);
+const date = (value: string) => new Intl.DateTimeFormat("en-US", {month:"short", day:"numeric", year:"numeric", timeZone:"UTC"}).format(new Date(value));
+const signed = (v: number) => (v > 0 ? "+" : "") + v.toFixed(5);
+const stat = (label: string, value: string, sub: string) => `<div class="stat"><span>${label}</span><strong>${value}</strong><small>${sub}</small></div>`;
+const intro = (kicker: string, title: string, description: string) => `<div class="intro"><div><p class="eyebrow">${kicker}</p><h1>${title}</h1><p>${description}</p></div><span class="run-date">${date(data.report.finished_utc)} · UTC</span></div>`;
+const facts = (pairs: ReadonlyArray<readonly [string, string | number]>) => '<dl class="detail-list">' + pairs.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join("") + "</dl>";
+let data: DashboardModel;
+let metric: Metric = "ndcg20";
 
 function overview() {
   const {test:t, comparison:c, rows, gain} = data;
@@ -22,7 +29,7 @@ function overview() {
     <p>${itemWon ? "The router matched the simpler model. No validation band justified the extra neural pass." : "Check the validation bands to see where the router selected its neural path."}</p></div>
     <div class="route-summary"><strong>${count(t.adaptive_neural_requests)} <small>/ ${count(t.requests_per_policy)}</small></strong><span>Requests routed to neural</span></div>
     <a href="#routing">Inspect routing decisions</a></aside></div>
-    <section class="panel space"><h2>Results by policy</h2><p class="sub">Item-to-item scored ${Math.abs(gain).toFixed(1)}% ${gain>=0?"higher":"lower"} than popularity on offline NDCG@20. This is not an online engagement lift.</p>
+    <section class="panel space"><h2>Results by policy</h2><p class="sub">${gain === null ? "Relative improvement is undefined because the popularity score is zero." : `Item-to-item scored ${Math.abs(gain).toFixed(1)}% ${gain>=0?"higher":"lower"} than popularity on offline NDCG@20.`} This is not an online engagement lift.</p>
     <div class="table-wrap"><table aria-label="Held-out policy results"><thead><tr><th scope="col">Policy</th><th scope="col">NDCG@20</th><th scope="col">p50 (ms)</th><th scope="col">p95 (ms)</th></tr></thead>
     <tbody>${rows.map(r=>`<tr><td>${r.name}<small>${r.kind}</small></td><td>${r.ndcg20.toFixed(5)}</td><td>${r.p50_ms?.toFixed(3) ?? "Not timed"}</td><td>${r.p95_ms?.toFixed(3) ?? "Not timed"}</td></tr>`).join("")}</tbody></table></div></section>`;
 }
@@ -32,7 +39,7 @@ function plot() {
     const v=r[metric];return `<div class="barrow"><span>${r.name}</span><div class="track">${v==null?"":`<div class="fill ${r.id}" style="width:${v/end*100}%"></div>`}</div><span class="v">${v==null?"Not timed":v.toFixed(m.digits)}</span></div>`}).join("")}</div>
     <div class="axis" aria-hidden="true"><span></span><div>${ticks.map(n=>`<span>${Number(n.toPrecision(3))}</span>`).join("")}</div></div>
     <p class="note"><strong>${m.hint}.</strong> ${metric==="ndcg20" ? "NDCG@20 rewards relevant items that appear nearer the top." : "Milliseconds per request after warmup; popularity was not timed."}</p>`;
-  document.querySelectorAll("[data-metric]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.metric===metric)));
+  document.querySelectorAll<HTMLButtonElement>("button[data-metric]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.metric===metric)));
 }
 function routing() {
   const {comparison:c, test:t, bands} = data;
@@ -42,7 +49,7 @@ function routing() {
     <div class="table-wrap"><table aria-label="Routing decisions by prior positive interactions"><thead><tr><th scope="col">Prior positives</th><th scope="col">Validation users scored</th><th scope="col">Validation gain</th><th scope="col">Chosen policy</th><th scope="col">Test requests</th></tr></thead><tbody>
     ${bands.map(b=>`<tr><td>${esc(b.name)}</td><td>${count(b.n)}</td><td>${signed(b.validation_delta)}</td><td><span class="badge">${b.use_neural?"Neural":"Item-to-item"}</span></td><td>${count(b.requests)}</td></tr>`).join("")}</tbody></table></div></section>
     <section class="panel space"><h2>How certain is the difference?</h2><p class="sub">Paired user-bootstrap intervals on the held-out test set, conditional on these fitted models.</p>
-    <div class="table-wrap"><table aria-label="Paired quality differences"><thead><tr><th scope="col">Comparison</th><th scope="col">Δ NDCG@20</th><th scope="col">95% interval</th></tr></thead><tbody>${[["itemcf","Item-to-item"],["neural","Neural"]].map(([id,n])=>{
+    <div class="table-wrap"><table aria-label="Paired quality differences"><thead><tr><th scope="col">Comparison</th><th scope="col">Δ NDCG@20</th><th scope="col">95% interval</th></tr></thead><tbody>${([["itemcf","Item-to-item"],["neural","Neural"]] as const).map(([id,n])=>{
     const v=t.adaptive_minus[id];return `<tr><td>Adaptive minus ${n}</td><td>${signed(v.delta_ndcg20)}</td><td>${v.paired_user_ci95.map(signed).join(" to ")}</td></tr>`}).join("")}</tbody></table></div></section>`;
 }
 function evidence() {
@@ -58,17 +65,25 @@ function evidence() {
   <p class="sub">Times are warm, local measurements, not HTTP response times. Small timing differences are not evidence of a speedup. No online A/B test or causal CTR lift is reported.</p><p class="note"><strong>Dataset SHA-256:</strong> <code>${esc(r.archive_sha256)}</code></p></section>`;
 }
 function render() {
-  const views={overview,routing,evidence}, raw=location.hash.slice(1), view=Object.hasOwn(views,raw)?raw:"overview";
+  const views={overview,routing,evidence}, raw=location.hash.slice(1), view=raw==="routing"||raw==="evidence"?raw:"overview";
   $("#content").innerHTML=views[view](); if(view==="overview")plot();
-  document.querySelectorAll("[data-view]").forEach(a=>{if(a.dataset.view===view)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");});
+  document.querySelectorAll<HTMLAnchorElement>("a[data-view]").forEach(a=>{if(a.dataset.view===view)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");});
   document.title=({overview:"Ranking benchmark",routing:"Routing analysis",evidence:"Run evidence"}[view])+" · Feedrank";
 }
-$("#content").addEventListener("click",event=>{const b=event.target.closest("button[data-metric]");if(b && Object.hasOwn(metrics,b.dataset.metric)){metric=b.dataset.metric;plot();}});
-async function read(name){const response=await fetch("./reports/"+name);if(!response.ok)throw Error("Report unavailable");return response.json();}
+$("#content").addEventListener("click", event => {
+  if (!(event.target instanceof Element)) return;
+  const key = event.target.closest<HTMLButtonElement>("button[data-metric]")?.dataset.metric;
+  if (isMetric(key)) { metric = key; plot(); }
+});
+async function read(name: "kuairand-pure.json" | "reload.json"): Promise<unknown> {
+  const response = await fetch("./reports/" + name);
+  if (!response.ok) throw new Error("Report unavailable: " + name);
+  return response.json();
+}
 try {
   data=model(...await Promise.all([read("kuairand-pure.json"),read("reload.json")]));
   render();$("#loading").hidden=true;$("#content").hidden=false;
-  document.querySelector(".skip").addEventListener("click",event=>{event.preventDefault();$("#main").focus();});
+  $(".skip").addEventListener("click",event=>{event.preventDefault();$("#main").focus();});
   addEventListener("hashchange",()=>{render();window.scrollTo(0,0);$("#main").focus({preventScroll:true});});
 } catch {
   $("#loading").className="fatal";$("#loading").textContent="The benchmark reports could not be loaded. Refresh the page or use Download report to inspect the original data.";

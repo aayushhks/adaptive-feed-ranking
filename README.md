@@ -23,21 +23,24 @@ Data credit: [Gao et al., KuaiRand (CIKM 2022)](https://doi.org/10.1145/3511808.
 
 - [feedrank/](feedrank/) — dataset splits, ranking models, evaluation, and local inference.
 - [tests/](tests/) — regression and reproducibility checks.
-- [dashboard/](dashboard/) — dependency-free results explorer; no training data or model required.
+- [dashboard/src/](dashboard/src/) — strict TypeScript for the interactive results explorer and runtime report validation. No runtime dependencies.
 - [benchmarks/](benchmarks/) — the measured run and model reload report. Input logs and model snapshots stay local.
 
 The published reports are preserved byte-for-byte. Their source hashes refer to the [original benchmark revision](https://github.com/aayushhks/adaptive-feed-ranking/tree/bc128198c7a94863532cdc616dbc5f2a3d6b3ff4); new runs record the package paths below.
 
 ## Explore the results
 
-From the repository root, build and serve the dashboard with Python (standard library only):
+From the repository root, install the TypeScript compiler with Node.js 22+ and build the static dashboard:
 
 ```sh
-python -m dashboard.build
+npm ci
+npm test
 python -m http.server 8000 --bind 127.0.0.1 --directory dist
 ```
 
-Open **http://127.0.0.1:8000/** for the policy comparison, select quality or p50/p95 latency, then explore routing decisions and reload evidence. The static build copies the two committed JSON reports unchanged. Only serve `dist/`, not the project root; raw logs and saved models are not part of the dashboard. To run the dashboard’s data checks, use `node --test tests/dashboard.test.mjs` (Node 20+).
+Open **http://127.0.0.1:8000/** to compare quality or p50/p95 latency, inspect routing decisions, and download the measured reports. `npm test` builds the site and runs its checks; `npm run typecheck` checks the source without emitting JavaScript, and `npm run build` just builds. The Python command above is an optional local file server. Training, raw logs, snapshots, and Python dependencies are not needed to build or deploy the frontend.
+
+**Vercel:** import this repo and leave Root Directory at the repository root (not `dashboard/`). The checked-in [vercel.json](vercel.json) runs `npm ci --include=dev`, builds with `npm run build`, and publishes only `dist/`. The two aggregate JSON reports are copied byte-for-byte from `benchmarks/`. If upgrading from the older Python dashboard build locally, rename your old generated `dist/` before the first build; the builder will not delete unfamiliar files.
 
 ## Run
 
