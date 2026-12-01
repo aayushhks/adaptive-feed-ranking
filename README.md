@@ -1,10 +1,12 @@
 # Adaptive Feed Ranking
 
-What should occupy the first 20 slots of a video feed? This project connects candidate retrieval, ranking from recent clicks, and a final diversity pass on [KuaiRand-Pure](https://kuairand.com/). It compares each stage against a simple baseline, serves recommendations locally, and shows the measurements in a TypeScript dashboard.
+**Project maintainer:** [Aayush Kumar](https://github.com/aayushhks)
+
+What should occupy the first 20 slots of a video feed? I built this project to test that decision end to end on [KuaiRand-Pure](https://kuairand.com/). I integrated two ways to find candidate videos, compared how well five policies ranked them under the same 100-video limit, and checked that the serving API returned the same lists as the offline experiment. The TypeScript dashboard shows why the simplest method is still the default.
 
 ### Combined system: retrieval to final feed
 
-The combined profile trains **the Feedstack two-tower model**, searches its embeddings with FAISS, mixes those candidates with item-to-item suggestions, scores them with this project’s recent-click model, and optionally reduces repetition using Feedstack’s author/tag reranker. A separate offline experiment trains a three-outcome DIN/MMoE ranker and checks its probability estimates on ordinary and randomized impressions. [Reproduce or run the service](docs/combined.md)
+The combined profile trains the two-tower model from Feedstack and searches its embeddings with FAISS. It mixes those candidates with item-to-item suggestions, scores them with this project’s recent-click model, and optionally uses Feedstack’s reranker to reduce repeated creators and topics. A separate offline experiment checks probability estimates for clicks, likes, and long views on ordinary and randomized impressions. [Reproduce the results or run the service](docs/combined.md)
 
 | Policy | Candidate recall@100 | Click NDCG@20 | Tag diversity@20 |
 | --- | ---: | ---: | ---: |
