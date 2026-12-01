@@ -1,25 +1,46 @@
 # Adaptive Feed Ranking
 
-When does a personalized feed benefit from a neural ranker instead of a simpler recommendation model? The goal is to compare the two fixed models with a policy that chooses a model using only information available at request time.
+Should a feed run a neural ranker for every request? This project trains two recommendation models and tests whether a user's prior history is enough to choose between them before serving a feed.
 
-This is a standalone implementation. Start with chronological splits of [KuaiRand-Pure](https://kuairand.com/), keep training and evaluation periods separate, and compare ranking quality and latency on the same users. An offline ranking metric is not live click-through uplift.
+**Finding:** On [KuaiRand-Pure](https://kuairand.com/), the item-to-item model ranked relevant videos higher than this neural reranker in every validation history band. The frozen router consequently sent **0 of 23,199 test requests** to the neural model. On this workload, use item-to-item ranking alone; the router added no quality over that baseline.
+
+### Measured results
+
+| Policy | Test NDCG@20 ↑ | Local p50 (ms) | Local p95 (ms) |
+| --- | ---: | ---: | ---: |
+| Popularity | 0.04200 | not timed | not timed |
+| Item-to-item | 0.05653 | 0.459 | 0.709 |
+| Neural reranker | 0.03033 | 0.676 | 0.989 |
+| Adaptive router | 0.05653 | 0.461 | 0.705 |
+
+One offline run on December 1, 2026: **1,141,112 training impressions**, **23,199 test users** timed per policy (except popularity), and **18,615** with an eligible held-out positive scored for quality. The neural model is a small MLP over five request-time features; this does not imply neural feed ranking in general underperforms. The tiny timing difference between adaptive and item-to-item is not evidence of a routing speedup.
+
+[Full run JSON](benchmarks/kuairand-pure.json) includes the four validation bands, paired intervals, archive and input hashes, source hashes, dependencies, CPU, and timestamps. Adaptive minus neural: **+0.02620 absolute NDCG@20** (paired user-bootstrap 95% interval **+0.02444 to +0.02806**). Adaptive minus item-to-item: **0.00000**. No live traffic or causal CTR lift was measured.
 
 Data credit: [Gao et al., KuaiRand (CIKM 2022)](https://doi.org/10.1145/3511808.3557624). No upstream source, model checkpoints, or published performance figures are bundled here.
 
 ## Run
 
-Use Python 3.12. Download **KuaiRand-Pure** from the [official dataset record](https://zenodo.org/records/10439422), verify the archive against the checksum on that page, and extract it under `data/`. The loader searches that directory for the two ordinary-exposure CSVs; it does not use the randomized-exposure log.
+Use Python 3.12. Download **KuaiRand-Pure.tar.gz** from the [official dataset record](https://zenodo.org/records/10439422). No manual extraction is needed: the full-benchmark command verifies the pinned archive and reads only the two ordinary-exposure CSVs. It does not use the randomized-exposure log.
 
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements.txt
 python -m unittest -v
-python baseline.py data/
-python experiment.py data/ --users 1000 --budget 100
+python benchmark.py KuaiRand-Pure.tar.gz --output runs/reproduction.json
 ```
 
-The last command prints JSON with input hashes, time-overlap exclusions, validation routing choices, and test metrics. To keep a run, redirect its output to a new JSON file. Synthetic tests verify the pipeline; they do not establish performance on KuaiRand. No real-data scores are claimed in this version.
+The default evaluates all users. Use `--users 1000` for a shorter ranking and timing sample; training still uses the full period and popularity still covers all users. Each output file is create-only. Quality should be reproducible with the pinned environment; timing depends on hardware and load.
+
+### Reload for inference
+
+```sh
+python inference.py build KuaiRand-Pure.tar.gz runs/feed.npz
+python inference.py rank runs/feed.npz --user 42
+```
+
+The build learns only from training/validation, saves the model parameters, training index, and routing decisions as numeric arrays, and checks that reloading reproduces the original top-20 lists for all three policies. The second command loads the snapshot and ranks a user without retraining or opening the dataset. User IDs are anonymized dataset IDs. Keep the snapshot local: it contains training interaction history. This is batch training plus local inference, not a deployed API.
 
 ## What is compared
 
