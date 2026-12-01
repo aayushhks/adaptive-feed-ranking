@@ -1,0 +1,29 @@
+{
+  "known_users": 64,
+  "unknown_users": 1,
+  "policies": [
+    "router",
+    "ordered",
+    "itemcf"
+  ],
+  "exact_responses": 195,
+  "boundary": "warm localhost client-to-service round trip including JSON and new TCP connection; serial requests, not a load test",
+  "requests_per_policy": 65,
+  "latency": {
+    "router": {
+      "p50_ms": 0.954129,
+      "p95_ms": 1.1793812000000001
+    },
+    "ordered": {
+      "p50_ms": 1.00736,
+      "p95_ms": 1.3355768
+    },
+    "itemcf": {
+      "p50_ms": 0.953278,
+      "p95_ms": 1.2605339999999998
+    }
+  },
+  "snapshot_sha256": "21cc5f151c9b4be9a924d7b2dd466e6fe04153638c6c4b45a7574c6a28f92499",
+  "archive_sha256": "c814bf6f3624c0cfae83c57de3df26b2ed206e5c57bab4c4dcbfabbabe20cbf0",
+  "api_source_sha256": "03d406eb8e5f1ab7535e2674fc589abbbe5987937d1a38d84dc70cca6ace91d3"
+}

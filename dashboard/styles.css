@@ -636,6 +636,7 @@ footer {
   }
   nav {
     display: flex;
+    flex-wrap: wrap;
     gap: .15rem;
   }
   nav a {

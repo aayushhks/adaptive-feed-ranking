@@ -1,5 +1,9 @@
 import {model, metrics, axis, isMetric} from "./report.js";
 import type {DashboardModel, Metric} from "./report.js";
+import {parseSequence,parseHttpReplay} from "./schema.js";
+import {sequenceView} from "./sequence-view.js";
+let followup:ReturnType<typeof parseSequence>|undefined;
+let httpReplay:ReturnType<typeof parseHttpReplay>|undefined;
 
 function $(selector: string): HTMLElement {
   const node = document.querySelector(selector);
@@ -20,7 +24,7 @@ let metric: Metric = "ndcg20";
 function overview() {
   const {test:t, comparison:c, rows, gain} = data;
   const itemWon = t.adaptive_neural_requests === 0 && t.adaptive_minus.itemcf.delta_ndcg20 === 0;
-  return intro("Offline experiment / results", "Ranking benchmark", "Does a personalized feed need a neural reranker on every request? Compare four policies on KuaiRand-Pure.") +
+  return intro("Original experiment / five-feature MLP", "Ranking benchmark", "Does a personalized feed need a neural reranker on every request? Compare four policies on KuaiRand-Pure.") +
     `<div class="stats">${stat("Training impressions",count(c.train_impressions),"Ordinary-exposure logs")}${stat("Held-out requests",count(t.requests_per_policy),"Evaluated per policy")}${stat("Scored users",count(t.scored_users),"Eligible for NDCG@20")}</div>
     <div class="split"><section class="panel" aria-labelledby="comparison"><h2 id="comparison">Policy comparison</h2><p class="sub">Ranking quality and warm, in-process latency on the test split.</p>
     <div class="seg" role="group" aria-label="Comparison metric">${Object.entries(metrics).map(([k,m])=>`<button type="button" data-metric="${k}" aria-pressed="${k===metric}">${m.label}</button>`).join("")}</div>
@@ -65,23 +69,28 @@ function evidence() {
   <p class="sub">Times are warm, local measurements, not HTTP response times. Small timing differences are not evidence of a speedup. No online A/B test or causal CTR lift is reported.</p><p class="note"><strong>Dataset SHA-256:</strong> <code>${esc(r.archive_sha256)}</code></p></section>`;
 }
 function render() {
-  const views={overview,routing,evidence}, raw=location.hash.slice(1), view=raw==="routing"||raw==="evidence"?raw:"overview";
+  const sequence=()=>followup?sequenceView(followup,httpReplay):'<p class="fatal">The sequence report could not be loaded. The original benchmark is still available in Overview.</p>';
+  const views={overview,routing,evidence,sequence}, raw=location.hash.slice(1), view=raw==="routing"||raw==="evidence"||raw==="overview"?raw:"sequence";
   $("#content").innerHTML=views[view](); if(view==="overview")plot();
+  const link=document.querySelector<HTMLAnchorElement>("header a.source");
+  if(link) link.href=view==="sequence"?"./reports/sequence-study.json":"./reports/kuairand-pure.json";
   document.querySelectorAll<HTMLAnchorElement>("a[data-view]").forEach(a=>{if(a.dataset.view===view)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");});
-  document.title=({overview:"Ranking benchmark",routing:"Routing analysis",evidence:"Run evidence"}[view])+" · Feedrank";
+  document.title=({overview:"Ranking benchmark",routing:"Routing analysis",evidence:"Run evidence",sequence:"Sequence study"}[view])+" · Feedrank";
 }
 $("#content").addEventListener("click", event => {
   if (!(event.target instanceof Element)) return;
   const key = event.target.closest<HTMLButtonElement>("button[data-metric]")?.dataset.metric;
   if (isMetric(key)) { metric = key; plot(); }
 });
-async function read(name: "kuairand-pure.json" | "reload.json"): Promise<unknown> {
+async function read(name: "kuairand-pure.json" | "reload.json" | "sequence-study.json" | "sequence-http.json"): Promise<unknown> {
   const response = await fetch("./reports/" + name);
   if (!response.ok) throw new Error("Report unavailable: " + name);
   return response.json();
 }
 try {
   data=model(...await Promise.all([read("kuairand-pure.json"),read("reload.json")]));
+  try { followup=parseSequence(await read("sequence-study.json"),data.report.archive_sha256); } catch { /* v1 remains available */ }
+  if(followup) try { httpReplay=parseHttpReplay(await read("sequence-http.json"),followup); } catch { /* quality remains available */ }
   render();$("#loading").hidden=true;$("#content").hidden=false;
   $(".skip").addEventListener("click",event=>{event.preventDefault();$("#main").focus();});
   addEventListener("hashchange",()=>{render();window.scrollTo(0,0);$("#main").focus({preventScroll:true});});

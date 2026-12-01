@@ -55,3 +55,34 @@ const bench = object({
 const reload = object({dataset_sha256: hash, exact_ranked_lists: count, parity_users: count, profiles_per_user: count});
 export const parseBenchmark = (input: unknown) => bench(input, "benchmark");
 export const parseReload = (input: unknown) => reload(input, "reload");
+
+const contrast = object({delta:finite,ci95:interval});
+const contrasts = object({ordered_minus_itemcf:contrast, ordered_minus_unordered:contrast,
+  ordered_minus_aggregate:contrast, router_minus_itemcf:contrast});
+const latency = object({p50_ms:finite,p95_ms:finite});
+const seq = object({
+  archive_sha256:hash, finished_utc:timestamp,
+  config:object({max_history:count, embedding_dim:count, candidate_budget:count, margin:finite, support:count}),
+  training:object({pairs:count,users_with_pairs:count}),
+  frozen_rule:byBand(object({use_ordered:bool})),
+  test:object({requests:count,scored:count,routed_requests:count,mean_recall_at_100:finite,oracle_ndcg20:finite,
+    ndcg20:object({itemcf:finite,aggregate:finite,unordered:finite,ordered:finite,router:finite}),paired:contrasts,
+    history_bands:byBand(object({requests:count,scored:count,paired:contrasts}))}),
+  timing:object({requests_per_policy:count,policies:object({itemcf:latency,ordered:latency,router:latency})}),
+  reload:object({users:count,policies:count,exact_lists:count,sha256:hash}),
+});
+export function parseSequence(input:unknown, expectedHash:string) {
+  const report=seq(input,"sequence");
+  if(report.archive_sha256!==expectedHash) throw new Error("Sequence report references a different dataset.");
+  return report;
+}
+const replay = object({archive_sha256:hash,snapshot_sha256:hash,exact_responses:count,requests_per_policy:count,
+  known_users:count,unknown_users:count,latency:object({router:latency,ordered:latency,itemcf:latency})});
+export function parseHttpReplay(input:unknown, sequence:ReturnType<typeof parseSequence>) {
+  const r=replay(input,"httpReplay");
+  if(r.archive_sha256!==sequence.archive_sha256 || r.snapshot_sha256!==sequence.reload.sha256)
+    throw new Error("HTTP replay references a different snapshot or dataset.");
+  if(r.requests_per_policy!==r.known_users+r.unknown_users || r.exact_responses!==r.requests_per_policy*3)
+    throw new Error("HTTP replay counts do not reconcile.");
+  return r;
+}

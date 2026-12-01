@@ -60,12 +60,16 @@ class ItemIndex:
         return np.column_stack([np.log1p(self.clicks[idx]), self.ctr[idx], np.log1p(strength[idx]),
                                 np.full(len(idx), np.log1p(len(history))), np.full(len(idx), user_ctr)])
 
-    def rank(self, uid, budget, neural=None):
+    def candidates(self, uid, budget):
         history, _ = self.state(uid)
         strength = self.affinities(history)
         strength[history] = -np.inf
         idx = np.lexsort((self.items, -self.clicks, -strength))
         idx = idx[:min(budget, len(self.items)-len(history))]
+        return idx, strength
+
+    def rank(self, uid, budget, neural=None):
+        idx, strength = self.candidates(uid, budget)
         if neural is not None and len(idx):
             p = neural.predict_proba(self.features(uid, idx, strength))[:,1]
             idx = idx[np.argsort(-p, kind="stable")]

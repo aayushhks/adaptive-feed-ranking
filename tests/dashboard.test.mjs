@@ -5,9 +5,34 @@ import {join} from "node:path";
 import {tmpdir} from "node:os";
 import {fileURLToPath} from "node:url";
 import {model, axis, isMetric} from "../dist/report.js";
+import {parseSequence,parseHttpReplay} from "../dist/schema.js";
+import {sequenceView} from "../dist/sequence-view.js";
 import {build, publicFiles, reports} from "../dashboard/build.mjs";
 const read = name => JSON.parse(readFileSync(new URL("../benchmarks/" + name, import.meta.url)));
 const r = read("kuairand-pure.json"), s = read("reload.json"), m = model(r, s);
+test("both experiments share the measured baseline, population and original inputs",()=>{
+  const raw=read("sequence-study.json"), seq=parseSequence(raw,r.archive_sha256);
+  assert.equal(seq.test.ndcg20.itemcf,m.test.metrics.itemcf.ndcg20);
+  assert.equal(seq.test.scored,m.test.scored_users);
+  assert.equal(seq.test.requests,m.test.requests_per_policy);
+  for(const phase of ["validation","test"]) assert.match(raw[phase].candidate_sha256,/^[a-f0-9]{64}$/);
+  const groups=Object.values(seq.test.history_bands);
+  assert.equal(groups.reduce((n,b)=>n+b.scored,0),seq.test.scored);
+  assert.equal(groups.reduce((n,b)=>n+b.requests,0),seq.test.requests);
+  assert.throws(()=>parseSequence(raw,"0".repeat(64)),/different dataset/);
+  const corrupt=structuredClone(raw); delete corrupt.test.ndcg20.ordered;
+  assert.throws(()=>parseSequence(corrupt,r.archive_sha256),/incomplete/);
+});
+test("sequence view distinguishes order ablation from service parity and binds replay by snapshot",()=>{
+  const seq=parseSequence(read("sequence-study.json"),r.archive_sha256), http=read("sequence-http.json");
+  const replay=parseHttpReplay(http,seq), view=sequenceView(seq,replay);
+  assert.ok(view.includes(seq.test.ndcg20.ordered.toFixed(5)));
+  assert.ok(view.includes(seq.test.history_bands["20+"].paired.ordered_minus_itemcf.delta.toFixed(5)));
+  assert.ok(view.includes(`${replay.exact_responses} local HTTP responses`));
+  assert.match(sequenceView(seq),/HTTP replay evidence is unavailable/);
+  assert.throws(()=>parseHttpReplay({...http,snapshot_sha256:"0".repeat(64)},seq),/different snapshot/);
+  assert.throws(()=>parseHttpReplay({...http,exact_responses:1},seq),/reconcile/);
+});
 test("quality and latency come directly from the measured policies", () => {
   assert.equal(m.rows.length, 4);
   assert.equal(m.rows[0].ndcg20, r.popularity.test.ndcg20);
