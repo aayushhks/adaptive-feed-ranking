@@ -10,15 +10,15 @@ import shutil
 import tarfile
 from tempfile import TemporaryDirectory
 
-from baseline import run as popularity_run
-from experiment import run as compare
-from feeds import STANDARD
+from .baseline import run as popularity_run
+from .experiment import run as compare
+from .feeds import STANDARD
 
 
 ARCHIVE_MD5 = "0820331067a3784d9691136f772b35a7"
 ARCHIVE_SHA256 = "c814bf6f3624c0cfae83c57de3df26b2ed206e5c57bab4c4dcbfabbabe20cbf0"
 SOURCE = "https://zenodo.org/records/10439422"
-IMPLEMENTATION = ("feeds.py", "models.py", "experiment.py", "baseline.py", "benchmark.py", "requirements.txt")
+IMPLEMENTATION = tuple("feedrank/" + name for name in ("feeds.py", "models.py", "experiment.py", "baseline.py", "benchmark.py")) + ("requirements.txt",)
 
 
 def digest(path, algorithm="sha256"):
@@ -58,7 +58,7 @@ def execute(archive, output, limit=None):
     if limit is not None and limit < 1:
         raise ValueError("users must be positive")
     start = datetime.now(timezone.utc).isoformat()
-    root = Path(__file__).resolve().parent
+    root = Path(__file__).resolve().parents[1]
     report = {"dataset": "KuaiRand-Pure", "source": SOURCE, "archive_sha256": ARCHIVE_SHA256,
               "started_utc": start, "environment": environment(),
               "source_sha256": {p: digest(root/p) for p in IMPLEMENTATION},

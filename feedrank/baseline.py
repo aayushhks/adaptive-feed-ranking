@@ -2,7 +2,7 @@
 import argparse
 import json
 import numpy as np
-from feeds import dcg20, histories, periods, popularity, read_standard, truth_for
+from .feeds import dcg20, histories, periods, popularity, read_standard, truth_for
 
 
 def run(root):

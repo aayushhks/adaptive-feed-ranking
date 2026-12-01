@@ -2,8 +2,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from benchmark import execute
-from experiment import sample_users
+from feedrank.benchmark import execute
+from feedrank.experiment import sample_users
 
 
 class ReleaseChecks(unittest.TestCase):

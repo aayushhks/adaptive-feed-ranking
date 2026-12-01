@@ -7,8 +7,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from sklearn.exceptions import ConvergenceWarning
-from experiment import run, band, BANDS, learn_rule
-from feeds import STANDARD, read_standard
+from feedrank.experiment import run, band, BANDS, learn_rule
+from feedrank.feeds import STANDARD, read_standard
 
 
 def fixture(root):

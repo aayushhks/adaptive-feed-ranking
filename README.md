@@ -19,6 +19,14 @@ One offline run on December 1, 2026: **1,141,112 training impressions**, **23,19
 
 Data credit: [Gao et al., KuaiRand (CIKM 2022)](https://doi.org/10.1145/3511808.3557624). No upstream source, model checkpoints, or published performance figures are bundled here.
 
+## Repository layout
+
+- [feedrank/](feedrank/) — dataset splits, ranking models, evaluation, and local inference.
+- [tests/](tests/) — regression and reproducibility checks.
+- [benchmarks/](benchmarks/) — the measured run and model reload report. Input logs and model snapshots stay local.
+
+The published reports are preserved byte-for-byte. Their source hashes refer to the [original benchmark revision](https://github.com/aayushhks/adaptive-feed-ranking/tree/bc128198c7a94863532cdc616dbc5f2a3d6b3ff4); new runs record the package paths below.
+
 ## Run
 
 Use Python 3.12. Download **KuaiRand-Pure.tar.gz** from the [official dataset record](https://zenodo.org/records/10439422). No manual extraction is needed: the full-benchmark command verifies the pinned archive and reads only the two ordinary-exposure CSVs. It does not use the randomized-exposure log.
@@ -28,7 +36,7 @@ python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements.txt
 python -m unittest -v
-python benchmark.py KuaiRand-Pure.tar.gz --output runs/reproduction.json
+python -m feedrank.benchmark KuaiRand-Pure.tar.gz --output runs/reproduction.json
 ```
 
 The default evaluates all users. Use `--users 1000` for a shorter ranking and timing sample; training still uses the full period and popularity still covers all users. Each output file is create-only. Quality should be reproducible with the pinned environment; timing depends on hardware and load.
@@ -36,8 +44,8 @@ The default evaluates all users. Use `--users 1000` for a shorter ranking and ti
 ### Reload for inference
 
 ```sh
-python inference.py build KuaiRand-Pure.tar.gz runs/feed.npz
-python inference.py rank runs/feed.npz --user 42
+python -m feedrank.inference build KuaiRand-Pure.tar.gz runs/feed.npz
+python -m feedrank.inference rank runs/feed.npz --user 42
 ```
 
 The build learns only from training/validation, saves the model parameters, training index, and routing decisions as numeric arrays, and checks that reloading reproduces the original top-20 lists for all three policies. The second command loads the snapshot and ranks a user without retraining or opening the dataset. User IDs are anonymized dataset IDs. Keep the snapshot local: it contains training interaction history. This is batch training plus local inference, not a deployed API.

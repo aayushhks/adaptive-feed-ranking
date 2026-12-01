@@ -1,6 +1,6 @@
 import unittest
 import pandas as pd
-from models import ItemIndex
+from feedrank.models import ItemIndex
 
 
 class CandidateSelection(unittest.TestCase):

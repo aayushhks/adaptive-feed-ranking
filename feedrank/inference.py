@@ -9,10 +9,10 @@ from scipy.sparse import csr_matrix
 from scipy.special import expit
 from threadpoolctl import threadpool_limits
 
-from benchmark import ARCHIVE_SHA256, digest, logs_from
-from experiment import BANDS, band, learn_rule, sample_users
-from feeds import histories, periods, read_standard, truth_for
-from models import ItemIndex, fit_neural
+from .benchmark import ARCHIVE_SHA256, digest, logs_from
+from .experiment import BANDS, band, learn_rule, sample_users
+from .feeds import histories, periods, read_standard, truth_for
+from .models import ItemIndex, fit_neural
 
 
 class FrozenMLP:

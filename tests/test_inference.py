@@ -4,11 +4,11 @@ import warnings
 from pathlib import Path
 
 from sklearn.exceptions import ConvergenceWarning
-from experiment import BANDS
-from feeds import read_standard
-from inference import load_snapshot, recommend, save_snapshot
-from models import ItemIndex, fit_neural
-from test_experiment import fixture
+from feedrank.experiment import BANDS
+from feedrank.feeds import read_standard
+from feedrank.inference import load_snapshot, recommend, save_snapshot
+from feedrank.models import ItemIndex, fit_neural
+from tests.test_experiment import fixture
 
 
 class Reload(unittest.TestCase):

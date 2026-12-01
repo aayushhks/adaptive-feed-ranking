@@ -1,6 +1,6 @@
 import unittest
 import pandas as pd
-from feeds import cut, periods, histories, truth_for, popularity, dcg20
+from feedrank.feeds import cut, periods, histories, truth_for, popularity, dcg20
 
 
 class Chronology(unittest.TestCase):

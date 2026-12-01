@@ -6,8 +6,8 @@ from time import perf_counter_ns
 
 import numpy as np
 from threadpoolctl import threadpool_limits
-from feeds import STANDARD, dcg20, histories, periods, read_standard, truth_for
-from models import ItemIndex, fit_neural
+from .feeds import STANDARD, dcg20, histories, periods, read_standard, truth_for
+from .models import ItemIndex, fit_neural
 
 
 PROFILES = ("itemcf", "neural", "adaptive")
