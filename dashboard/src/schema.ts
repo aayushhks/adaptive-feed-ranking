@@ -86,3 +86,13 @@ export function parseHttpReplay(input:unknown, sequence:ReturnType<typeof parseS
     throw new Error("HTTP replay counts do not reconcile.");
   return r;
 }
+const feedPolicy=object({ndcg20:finite,tag_diversity:finite,unique_top20_items:count});
+const combined=object({archive_sha256:hash,sequence_snapshot_sha256:hash,selected_on_validation:string,
+  test:object({requests:count,scored:count,recall_at_100:object({itemcf:finite,tower:finite,hybrid:finite}),
+    recovered_vs_itemcf:object({additional_positive_pairs:count,displaced_positive_pairs:count}),
+    policies:object({itemcf:feedPolicy,tower:feedPolicy,hybrid:feedPolicy,hybrid_sequence:feedPolicy,hybrid_sequence_diverse:feedPolicy})})});
+export function parseCombined(input:unknown, expectedHash:string) {
+  const r=combined(input,"combined");
+  if(r.archive_sha256!==expectedHash||!Object.hasOwn(r.test.policies,r.selected_on_validation)) throw new Error("Incompatible combined study.");
+  return r;
+}

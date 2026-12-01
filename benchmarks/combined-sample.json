@@ -1,0 +1,218 @@
+{
+  "dataset": "KuaiRand-Pure",
+  "archive_sha256": "c814bf6f3624c0cfae83c57de3df26b2ed206e5c57bab4c4dcbfabbabe20cbf0",
+  "upstream_commit": "5446b4c85e3fcfe49de8619778289c6b8d9b2172",
+  "started_utc": "2026-12-01T09:16:26.507617+00:00",
+  "finished_utc": "2026-12-01T09:16:41.809783+00:00",
+  "environment": {
+    "python": "3.12.14",
+    "os": "Linux",
+    "arch": "x86_64",
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "numerical_threads": 1,
+    "packages": {
+      "numpy": "2.3.5",
+      "scipy": "1.17.0",
+      "pandas": "2.2.3",
+      "scikit-learn": "1.8.0",
+      "threadpoolctl": "3.6.0"
+    }
+  },
+  "tower_training": {
+    "config": {
+      "batch_size": 512,
+      "device": "cpu",
+      "embedding_dim": 32,
+      "epochs": 3,
+      "feature_dim": 8,
+      "hidden_dim": 64,
+      "max_history": 12,
+      "seed": 73,
+      "use_history": true
+    },
+    "training_rows": 1141112,
+    "epoch_losses": [
+      6.2510022680822495,
+      6.124109051554697,
+      5.960821718947667
+    ],
+    "training_cutoff_ms": 1650556328855
+  },
+  "faiss": {
+    "index_built": true,
+    "index_type": "ivf",
+    "total_vectors": 7538,
+    "dimension": 32,
+    "memory_mb": 0.920166015625,
+    "parameters": {
+      "n_lists": 64,
+      "n_probe": 12,
+      "hnsw_m": null
+    }
+  },
+  "sequence_snapshot_sha256": "21cc5f151c9b4be9a924d7b2dd466e6fe04153638c6c4b45a7574c6a28f92499",
+  "tower_snapshot_sha256": "ba258474c0a2a7bbc595d844916c5fee867317813e85fd8c2fd7397ed688ca9a",
+  "source_sha256": {
+    "feedrank/combined.py": "2598bb8a2fb7d3e29f464f2beff94e45b52f140bf34a65cc82c6dbf795f09a2d",
+    "feedrank/combined_benchmark.py": "4096a7a31168c86509d2b59151de0b7edaf8a5fad09e123d5bd65d0de201cd44",
+    "feedrank/combined_retrieval.py": "2f8b191dd1a2caf00fa9d97015660167642ca24e7156fbb34f98a905ef98afc6"
+  },
+  "sample": {
+    "request_limit_per_split": 3000,
+    "validation_seed": 2029,
+    "test_seed": 2030
+  },
+  "protocol": {
+    "budget": 100,
+    "k": 20,
+    "mmr_strength": 0.25,
+    "fusion": "1:1 itemcf first, stable deduplication",
+    "history_ranker": "frozen model trained on ItemCF candidates; not retrained on the mixture",
+    "decision": "highest validation NDCG@20; ties use earlier listed profile; no test tuning"
+  },
+  "validation": {
+    "requests": 3000,
+    "scored": 2465,
+    "candidate_sha256": {
+      "itemcf": "51cf05381c953b5f4e9fb2410b4339f79d16d6262650b47d97d4fc81be23f29c",
+      "tower": "43c89013efdfe03673aa3f18ad2277756bfa2c4773cbca9eca5f49cabbc0510e",
+      "hybrid": "7a74ea8096debe483191ee5fb49425f849eba720c70fb6d4fe199720e60e917d"
+    },
+    "recall_at_100": {
+      "itemcf": 0.27572350870410844,
+      "tower": 0.061626227371147174,
+      "hybrid": 0.21411633952677686
+    },
+    "recovered_vs_itemcf": {
+      "additional_positive_pairs": 144,
+      "displaced_positive_pairs": 712,
+      "users_with_additional_positives": 138
+    },
+    "policies": {
+      "itemcf": {
+        "ndcg20": 0.06228853233475858,
+        "tag_diversity": 0.8004503433778882,
+        "tag_evaluable_requests": 3000,
+        "unique_top20_items": 3345
+      },
+      "tower": {
+        "ndcg20": 0.009112250189681254,
+        "tag_diversity": 0.9243040312925974,
+        "tag_evaluable_requests": 3000,
+        "unique_top20_items": 2423
+      },
+      "hybrid": {
+        "ndcg20": 0.046623569456436816,
+        "tag_diversity": 0.8804295709927876,
+        "tag_evaluable_requests": 3000,
+        "unique_top20_items": 3310
+      },
+      "hybrid_sequence": {
+        "ndcg20": 0.04202331100018081,
+        "tag_diversity": 0.8109040378431479,
+        "tag_evaluable_requests": 3000,
+        "unique_top20_items": 2029
+      },
+      "hybrid_sequence_diverse": {
+        "ndcg20": 0.04175427990359603,
+        "tag_diversity": 0.8735903091728687,
+        "tag_evaluable_requests": 3000,
+        "unique_top20_items": 2109
+      }
+    }
+  },
+  "selected_on_validation": "itemcf",
+  "test": {
+    "requests": 3000,
+    "scored": 2423,
+    "candidate_sha256": {
+      "itemcf": "7f13c22f778d23d58e9b8d5fe42f91a0e29ee397fd4a65d667be62416a7d886e",
+      "tower": "e577b137de190efb1dff98121d4fa1366b21c37792f2acc7604633fa5d800adc",
+      "hybrid": "34a079df8faf8b029cee4431eaa8cdad06c56c01d7561e8cb54bab57638c1a1f"
+    },
+    "recall_at_100": {
+      "itemcf": 0.2902371545807888,
+      "tower": 0.06380514209779611,
+      "hybrid": 0.2183478688414591
+    },
+    "recovered_vs_itemcf": {
+      "additional_positive_pairs": 134,
+      "displaced_positive_pairs": 740,
+      "users_with_additional_positives": 126
+    },
+    "policies": {
+      "itemcf": {
+        "ndcg20": 0.061444250784885746,
+        "tag_diversity": 0.8022704781095187,
+        "tag_evaluable_requests": 3000,
+        "unique_top20_items": 3382,
+        "minus_itemcf": {
+          "delta": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "tower": {
+        "ndcg20": 0.010270424515041034,
+        "tag_diversity": 0.9250787395636241,
+        "tag_evaluable_requests": 3000,
+        "unique_top20_items": 2556,
+        "minus_itemcf": {
+          "delta": -0.0511738262698447,
+          "ci95": [
+            -0.05636160195004483,
+            -0.04615235840580081
+          ]
+        }
+      },
+      "hybrid": {
+        "ndcg20": 0.043309635344833806,
+        "tag_diversity": 0.8817283567488193,
+        "tag_evaluable_requests": 3000,
+        "unique_top20_items": 3363,
+        "minus_itemcf": {
+          "delta": -0.018134615440051932,
+          "ci95": [
+            -0.02005504130726735,
+            -0.016197750351087867
+          ]
+        }
+      },
+      "hybrid_sequence": {
+        "ndcg20": 0.046820042108184676,
+        "tag_diversity": 0.807647956992189,
+        "tag_evaluable_requests": 3000,
+        "unique_top20_items": 2024,
+        "minus_itemcf": {
+          "delta": -0.01462420867670106,
+          "ci95": [
+            -0.020621721082259317,
+            -0.008366515372305055
+          ]
+        }
+      },
+      "hybrid_sequence_diverse": {
+        "ndcg20": 0.046294990508836543,
+        "tag_diversity": 0.873571770042181,
+        "tag_evaluable_requests": 3000,
+        "unique_top20_items": 2105,
+        "minus_itemcf": {
+          "delta": -0.015149260276049199,
+          "ci95": [
+            -0.021437032937082816,
+            -0.009026573932716392
+          ]
+        }
+      }
+    },
+    "diversity_stage_minus_same_sequence": {
+      "delta": -0.0005250515993481393,
+      "ci95": [
+        -0.002026198735490316,
+        0.0008888476687184214
+      ]
+    }
+  }
+}

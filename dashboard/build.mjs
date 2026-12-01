@@ -9,8 +9,8 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const require = createRequire(import.meta.url);
 const compile = require.resolve("typescript/bin/tsc");
 const assets = ["index.html", "styles.css", "mark.svg"];
-const modules = ["app.js", "report.js", "schema.js", "sequence-view.js"];
-export const reports = ["kuairand-pure.json", "reload.json", "sequence-study.json", "sequence-http.json"];
+const modules = ["app.js", "report.js", "schema.js", "sequence-view.js","combined-view.js"];
+export const reports = ["kuairand-pure.json", "reload.json", "sequence-study.json", "sequence-http.json","combined.json","combined-outcomes.json","combined-http.json"];
 export const publicFiles = [...assets, ...modules, ...reports.map(n => "reports/" + n)];
 
 function guard(out) {

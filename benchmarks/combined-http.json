@@ -1,0 +1,16 @@
+{
+  "requests": 5,
+  "profiles": [
+    "itemcf",
+    "tower",
+    "hybrid",
+    "hybrid_sequence",
+    "hybrid_sequence_diverse"
+  ],
+  "known_users": 16,
+  "unknown_users": 1,
+  "exact_top20_lists": 85,
+  "scope": "serial localhost; no production traffic or latency claim",
+  "combined_report_sha256": "71af2d6af3517bedf16ca080e83138f8c724d14a577be2e350bfe4592593443d",
+  "service_sha256": "70507ed2d8629d8674d1fb9432598ecf340cb70d2fbbd629985435c87111e46c"
+}

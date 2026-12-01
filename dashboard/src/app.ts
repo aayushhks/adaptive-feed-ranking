@@ -1,6 +1,8 @@
 import {model, metrics, axis, isMetric} from "./report.js";
 import type {DashboardModel, Metric} from "./report.js";
-import {parseSequence,parseHttpReplay} from "./schema.js";
+import {parseSequence,parseHttpReplay,parseCombined} from "./schema.js";
+import {combinedView} from "./combined-view.js";
+let entire:ReturnType<typeof parseCombined>|undefined;
 import {sequenceView} from "./sequence-view.js";
 let followup:ReturnType<typeof parseSequence>|undefined;
 let httpReplay:ReturnType<typeof parseHttpReplay>|undefined;
@@ -70,25 +72,27 @@ function evidence() {
 }
 function render() {
   const sequence=()=>followup?sequenceView(followup,httpReplay):'<p class="fatal">The sequence report could not be loaded. The original benchmark is still available in Overview.</p>';
-  const views={overview,routing,evidence,sequence}, raw=location.hash.slice(1), view=raw==="routing"||raw==="evidence"||raw==="overview"?raw:"sequence";
+  const combined=()=>entire?combinedView(entire):'<p class="fatal">Combined report unavailable. The original studies remain in the navigation.</p>';
+  const views={overview,routing,evidence,sequence,combined}, raw=location.hash.slice(1), view=raw==="routing"||raw==="evidence"||raw==="overview"||raw==="sequence"?raw:"combined";
   $("#content").innerHTML=views[view](); if(view==="overview")plot();
   const link=document.querySelector<HTMLAnchorElement>("header a.source");
-  if(link) link.href=view==="sequence"?"./reports/sequence-study.json":"./reports/kuairand-pure.json";
+  if(link) link.href=view==="combined"?"./reports/combined.json":view==="sequence"?"./reports/sequence-study.json":"./reports/kuairand-pure.json";
   document.querySelectorAll<HTMLAnchorElement>("a[data-view]").forEach(a=>{if(a.dataset.view===view)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");});
-  document.title=({overview:"Ranking benchmark",routing:"Routing analysis",evidence:"Run evidence",sequence:"Sequence study"}[view])+" · Feedrank";
+  document.title=({overview:"Ranking benchmark",routing:"Routing analysis",evidence:"Run evidence",sequence:"Sequence study",combined:"Combined feed"}[view])+" · Feedrank";
 }
 $("#content").addEventListener("click", event => {
   if (!(event.target instanceof Element)) return;
   const key = event.target.closest<HTMLButtonElement>("button[data-metric]")?.dataset.metric;
   if (isMetric(key)) { metric = key; plot(); }
 });
-async function read(name: "kuairand-pure.json" | "reload.json" | "sequence-study.json" | "sequence-http.json"): Promise<unknown> {
+async function read(name: "kuairand-pure.json" | "reload.json" | "sequence-study.json" | "sequence-http.json" | "combined.json"): Promise<unknown> {
   const response = await fetch("./reports/" + name);
   if (!response.ok) throw new Error("Report unavailable: " + name);
   return response.json();
 }
 try {
   data=model(...await Promise.all([read("kuairand-pure.json"),read("reload.json")]));
+  try { entire=parseCombined(await read("combined.json"),data.report.archive_sha256); } catch { /* other reports remain available */ }
   try { followup=parseSequence(await read("sequence-study.json"),data.report.archive_sha256); } catch { /* v1 remains available */ }
   if(followup) try { httpReplay=parseHttpReplay(await read("sequence-http.json"),followup); } catch { /* quality remains available */ }
   render();$("#loading").hidden=true;$("#content").hidden=false;

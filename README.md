@@ -1,6 +1,20 @@
 # Adaptive Feed Ranking
 
-Should a video feed use a viewer’s recent clicks to rerank recommendations, or is item-to-item similarity enough? This project tests both choices on [KuaiRand-Pure](https://kuairand.com/), serves the ranked feed through a local API, and publishes the measurements in a TypeScript dashboard.
+What should occupy the first 20 slots of a video feed? This project connects candidate retrieval, ranking from recent clicks, and a final diversity pass on [KuaiRand-Pure](https://kuairand.com/). It compares each stage against a simple baseline, serves recommendations locally, and shows the measurements in a TypeScript dashboard.
+
+### Combined system: retrieval to final feed
+
+The combined profile trains **the Feedstack two-tower model**, searches its embeddings with FAISS, mixes those candidates with item-to-item suggestions, scores them with this project’s recent-click model, and optionally reduces repetition using Feedstack’s author/tag reranker. A separate offline experiment trains a three-outcome DIN/MMoE ranker and checks its probability estimates on ordinary and randomized impressions. [Reproduce or run the service](docs/combined.md)
+
+| Policy | Candidate recall@100 | Click NDCG@20 | Tag diversity@20 |
+| --- | ---: | ---: | ---: |
+| Item-to-item | 27.23% | **0.05653** | 0.8043 |
+| Two-tower / FAISS | 6.15% | 0.00933 | 0.9240 |
+| Interleaved sources | 20.51% | 0.04089 | 0.8813 |
+| Interleaved + recent-click model | 20.51% | 0.04223 | 0.8099 |
+| Interleaved + recent-click model + diversity | 20.51% | 0.04138 | 0.8737 |
+
+**Decision:** keep item-to-item as the default; expose the full pipeline as an experimental profile. With the same 100 slots, mixing retrieval sources recovered **1,063** relevant viewer–video pairs that item-to-item missed but displaced **5,618** it had found. Applying the diversity step to the same sequence-ranked list increased tag variety while slightly reducing click ranking quality. **23,199** held-out requests; **18,615** users with an eligible click. These are offline observations, not live engagement changes. [Full study](benchmarks/combined.json) · [Multi-task and calibration evidence](benchmarks/combined-outcomes.json) · [API replay](benchmarks/combined-http.json)
 
 **Decision: keep item-to-item for this workload.** Its held-out NDCG@20 was **0.05653**, versus **0.03992** for a neural model that sees the last 12 positive interactions in order. Giving the neural model individual past clicks helped versus using aggregate features alone. Keeping their order, however, showed **no clear additional gain**, even for viewers with 20+ distinct prior positives.
 
@@ -18,7 +32,7 @@ All policies use the same shortlist (up to 100 videos) for each of **23,199** he
 
 Ordered minus unordered was **+0.00044** NDCG@20 (paired 95% interval **−0.00036 to +0.00129**). In the 20+ band, the difference was **+0.00090** (**−0.00028 to +0.00217**; 8,525 scored viewers). By contrast, ordered minus aggregate-only was **+0.00457** (**+0.00339 to +0.00580**) overall. These are absolute offline differences, not CTR lifts.
 
-**Where to invest next:** the shortlist recovered **27.23%** of eligible positives on average. Even a perfect ordering of these candidates would score only **0.32984** NDCG@20. Test a second retrieval source for complementary coverage before making the reranker larger.
+The original shortlist recovered **27.23%** of eligible positives on average. Even perfect ordering of these candidates would score only **0.32984** NDCG@20. That motivated the second retrieval source tested above.
 
 **Serving check:** 180/180 top-20 lists survived model reload; separately, **195/195** HTTP responses matched direct inference, including an unknown-user fallback. Router p95 was **1.18 ms** in the single-client loopback replay. It is not a production latency claim. [Sequence experiment](benchmarks/sequence-study.json) · [HTTP replay](benchmarks/sequence-http.json)
 
@@ -35,7 +49,7 @@ One offline run on December 1, 2026: **1,141,112 training impressions**, **23,19
 
 [Full run JSON](benchmarks/kuairand-pure.json) includes the four validation bands, paired intervals, archive and input hashes, source hashes, dependencies, CPU, and timestamps. Adaptive minus neural: **+0.02620 absolute NDCG@20** (paired user-bootstrap 95% interval **+0.02444 to +0.02806**). Adaptive minus item-to-item: **0.00000**. No live traffic or causal CTR lift was measured.
 
-Data credit: [Gao et al., KuaiRand (CIKM 2022)](https://doi.org/10.1145/3511808.3557624). No upstream source, model checkpoints, or published performance figures are bundled here.
+Data credit: [Gao et al., KuaiRand (CIKM 2022)](https://doi.org/10.1145/3511808.3557624). All root benchmark numbers are from this project's own runs. No logs or checkpoints are bundled.
 
 ## Repository layout
 
@@ -58,7 +72,7 @@ python -m http.server 8000 --bind 127.0.0.1 --directory dist
 
 Open **http://127.0.0.1:8000/** to compare quality or p50/p95 latency, inspect routing decisions, and download the measured reports. `npm test` builds the site and runs its checks; `npm run typecheck` checks the source without emitting JavaScript, and `npm run build` just builds. The Python command above is an optional local file server. Training, raw logs, snapshots, and Python dependencies are not needed to build or deploy the frontend.
 
-**Vercel:** import this repo and leave Root Directory at the repository root (not `dashboard/`). The checked-in [vercel.json](vercel.json) runs `npm ci --include=dev`, builds with `npm run build`, and publishes only `dist/`. The four aggregate JSON reports are copied byte-for-byte from `benchmarks/`; the API and user histories are not deployed. If upgrading from the older Python dashboard build locally, rename your old generated `dist/` before the first build; the builder will not delete unfamiliar files.
+**Vercel:** import this repo and leave Root Directory at the repository root (not `dashboard/`). The checked-in [vercel.json](vercel.json) runs `npm ci --include=dev`, builds with `npm run build`, and publishes only `dist/`. Only allowlisted aggregate reports are copied from `benchmarks/`; the API and user histories are not deployed. If upgrading from the older Python dashboard build locally, rename your old generated `dist/` before the first build; the builder will not delete unfamiliar files.
 
 ## Run
 

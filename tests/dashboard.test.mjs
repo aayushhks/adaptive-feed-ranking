@@ -7,9 +7,19 @@ import {fileURLToPath} from "node:url";
 import {model, axis, isMetric} from "../dist/report.js";
 import {parseSequence,parseHttpReplay} from "../dist/schema.js";
 import {sequenceView} from "../dist/sequence-view.js";
+import {parseCombined} from "../dist/schema.js";
+import {combinedView} from "../dist/combined-view.js";
 import {build, publicFiles, reports} from "../dashboard/build.mjs";
 const read = name => JSON.parse(readFileSync(new URL("../benchmarks/" + name, import.meta.url)));
 const r = read("kuairand-pure.json"), s = read("reload.json"), m = model(r, s);
+test("combined view renders measured values and refuses incompatible reports",()=>{
+  const raw=read("combined.json"), study=parseCombined(raw,r.archive_sha256);
+  const html=combinedView(study);
+  assert.ok(html.includes(study.test.policies.hybrid_sequence_diverse.ndcg20.toFixed(5)));
+  assert.ok(html.includes(study.test.recovered_vs_itemcf.displaced_positive_pairs.toLocaleString("en-US")));
+  assert.throws(()=>parseCombined(raw,"0".repeat(64)),/Incompatible/);
+  assert.throws(()=>parseCombined({...raw,selected_on_validation:"<b>fake</b>"},r.archive_sha256),/Incompatible/);
+});
 test("both experiments share the measured baseline, population and original inputs",()=>{
   const raw=read("sequence-study.json"), seq=parseSequence(raw,r.archive_sha256);
   assert.equal(seq.test.ndcg20.itemcf,m.test.metrics.itemcf.ndcg20);
